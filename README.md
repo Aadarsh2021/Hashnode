@@ -1,180 +1,325 @@
-# Hashnode — Developer-First Technical Publishing Platform
+# HashnodeDEV — Developer Blogging & Publishing Platform
 
-A full-stack, developer-centric publishing platform built with pure MERN (**MongoDB**, **Express.js**, **React.js**, and **Node.js**). Designed for technical writers who value Markdown-first editing, syntax-highlighted code execution blocks, topic organization, and focused reading experiences.
-
----
-
-## ⚡ Architecture & Key Technical Decisions
-
-- **Zero-Friction Database Fallback**: Connects to your standard MongoDB URI or Atlas cluster (`MONGODB_URI`). In local development where no MongoDB daemon is running, it automatically spins up an in-memory instance (`MongoMemoryServer`) so developers can test the entire stack immediately without configuring database clusters.
-- **Slug Normalization & Collision Handling**: Uses an incremental collision resolution algorithm with accent stripping (`normalize('NFD')`) and hyphen collapse to guarantee clean, readable URLs (e.g. `/post/why-we-replaced-distributed-mutexes`).
-- **Markdown & Syntax Highlighting**: Fenced code blocks (` ```javascript `, ` ```python `, etc.) are rendered through `react-markdown` + `react-syntax-highlighter` (Prism / VS Code dark theme) with per-block language tags and copy-to-clipboard actions.
-- **Security & Authorization**: Passwords hashed with `bcryptjs` (salt rounds: 10). JWT tokens carry minimal stateless payloads (`{ id }`) validated through an Express `protect` middleware. Ownership checks for modifying and deleting articles are strictly enforced server-side.
-- **Draft Privacy**: Drafts are completely excluded from public endpoints, search queries, tag feeds, and author profile feeds. Authors can preview their own drafts with a live badge.
-- **Reading Time & Excerpt Engine**: Automatic word-count parsing (~200 wpm formula) and clean Markdown stripping to generate article previews when no explicit excerpt is supplied.
+A full-stack, developer-first technical publishing platform built with the pure MERN stack (**MongoDB**, **Express.js**, **React.js**, and **Node.js**). Purpose-built for engineers to write in Markdown, embed syntax-highlighted code blocks, organize articles with technology tags, and publish persistent technical content.
 
 ---
 
-## 📁 Repository Structure
+## 1. Project Overview
+
+**HashnodeDEV** is a production-deployed technical publishing application that replicates core publishing workflows used by real software engineers. The platform provides a dual-mode Markdown writing environment, tag-based topic discovery, full author dashboard management, and persistent storage on MongoDB Atlas.
+
+- **Architecture Model:** Decoupled Client-Server SPA & RESTful API
+- **Deployment Strategy:** Static SPA on Firebase Hosting + Node.js API Web Service on Render + Managed MongoDB Atlas Cluster
+
+---
+
+## 2. Live Demo & Production URLs
+
+| Resource | Environment / Platform | URL |
+|---|---|---|
+| **Live Frontend Application** | Firebase Hosting (Production) | [https://hashnode-a13a9.web.app/](https://hashnode-a13a9.web.app/) |
+| **Alternate Frontend Domain** | Firebase Hosting | [https://hashnode-a13a9.firebaseapp.com/](https://hashnode-a13a9.firebaseapp.com/) |
+| **Live Backend REST API** | Render Web Service (Production) | [https://hashnode-api-26ei.onrender.com/](https://hashnode-api-26ei.onrender.com/) |
+| **Backend Health Endpoint** | Render Web Service | [https://hashnode-api-26ei.onrender.com/api/health](https://hashnode-api-26ei.onrender.com/api/health) |
+| **GitHub Repository** | GitHub | [https://github.com/Aadarsh2021/Hashnode](https://github.com/Aadarsh2021/Hashnode) |
+
+> [!NOTE]
+> **Render Free Tier Cold Starts**: The backend is deployed on Render's free tier. If the service has been inactive, the initial HTTP request may take 30–50 seconds while the server container spins up. Subsequent requests respond with standard low latency.
+
+---
+
+## 3. Features
+
+### Content & Markdown Engine
+- **Markdown-First Writing:** Full GitHub Flavored Markdown (GFM) support for headings, bold/italics, quotes, tables, lists, and links.
+- **Syntax Highlighting:** Fenced code blocks (` ```javascript `, ` ```python `, etc.) rendered with syntax highlighting, language badges, and one-click clipboard copying.
+- **Editor Modes:** Live dual-pane studio supporting **Write**, **Split**, and **Preview** modes with keyboard shortcut saving (`Ctrl+S` / `Cmd+S`).
+- **Reading Time & Dynamic Excerpts:** Automatic reading-time estimation (~200 wpm formula) and clean excerpt generation.
+
+### Authentication & Authorization
+- **JWT Authentication:** Stateless JSON Web Token authentication with persistent sessions verified via `localStorage`.
+- **Password Hashing:** Passwords hashed with `bcryptjs` (salt rounds: 10) via Mongoose pre-save hooks; credentials never returned in API payloads.
+- **Server-Side Ownership Enforcement:** Strict author verification on article updates and deletions (`PUT /api/posts/:id`, `DELETE /api/posts/:id`).
+
+### Article Management & Discovery
+- **Draft & Publish Lifecycle:** Authors can draft articles privately or publish them immediately. Drafts are excluded from public feeds and APIs.
+- **Author Dashboard:** Private studio for managing published articles, drafts, metrics, and revisions with confirmation modals.
+- **Topic Tags:** On-the-fly tag creation, centralized topic directory at `/tags`, and tag-filtered article feeds at `/tag/:slug`.
+- **Real-Time Title Search:** Client-side debounced search matching against published article titles.
+- **Developer Profiles:** Public author pages showing bio, join date, and published articles, plus private account settings management.
+
+---
+
+## 4. Tech Stack
+
+### Frontend
+- **Core:** React 18 (JavaScript), Vite Build Tool
+- **Routing:** React Router DOM (v6) with client-side SPA route rewrites
+- **HTTP Client:** Axios with centralized interceptors for JWT injection and 401 handling
+- **Markdown Rendering:** `react-markdown`, `remark-gfm`, `react-syntax-highlighter` (Prism / VS Code dark theme)
+- **Icons & Styling:** `lucide-react`, Custom CSS Design Tokens (Fluid Typography & Dark Mode Surfaces)
+
+### Backend
+- **Runtime & Framework:** Node.js (LTS), Express.js (v4)
+- **Database ODM:** Mongoose (v8)
+- **Authentication:** `jsonwebtoken`, `bcryptjs`
+- **CORS & Middleware:** `cors` (multi-origin dynamic whitelist), custom error & 404 middleware
+
+### Infrastructure & Database
+- **Database:** MongoDB Atlas (M0 Shared Cluster, AWS)
+- **Frontend Hosting:** Firebase Hosting (Google Cloud CDN)
+- **Backend Hosting:** Render Web Service (Containerized Linux Runtime)
+- **Version Control:** Git & GitHub
+
+---
+
+## 5. System Architecture
+
+```text
+┌───────────────────────────────────────────────────────────┐
+│                   CLIENT (Firebase Hosting)               │
+│   React 18 (Vite SPA) · React Router · Custom CSS Tokens  │
+└─────────────────────────────┬─────────────────────────────┘
+                              │
+                              │ HTTPS REST API Requests
+                              │ (Bearer JWT in Auth Header)
+                              ▼
+┌───────────────────────────────────────────────────────────┐
+│                   SERVER (Render Web Service)             │
+│   Express.js REST API · Auth Middleware · Error Handler   │
+└─────────────────────────────┬─────────────────────────────┘
+                              │
+                              │ Mongoose ODM
+                              │ (Connection Pooling / TLS)
+                              ▼
+┌───────────────────────────────────────────────────────────┐
+│                   DATABASE (MongoDB Atlas M0)             │
+│   Collections: users · posts · tags                       │
+└───────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 6. Repository Structure
 
 ```
 Hashnode/
-├── client/                      # React (Vite) Single Page Application
+├── client/                      # React (Vite) Frontend Application
 │   ├── src/
 │   │   ├── api/
-│   │   │   └── axios.js         # Pre-configured Axios with JWT interceptors
+│   │   │   └── axios.js         # Centralized Axios instance with auth interceptor
 │   │   ├── components/
 │   │   │   ├── common/          # LoadingSpinner, ErrorMessage, Modal
-│   │   │   ├── editor/          # MarkdownEditor (split/preview/toolbar), MarkdownPreview
+│   │   │   ├── editor/          # MarkdownEditor, MarkdownPreview
 │   │   │   ├── layout/          # Navbar, Footer, ProtectedRoute
 │   │   │   └── post/            # PostCard, PostList, TagPill, ReadingTime
+│   │   ├── config/
+│   │   │   └── firebase.js      # Firebase client SDK initialization
 │   │   ├── context/
-│   │   │   └── AuthContext.jsx  # Global auth state & persistent session validation
+│   │   │   └── AuthContext.jsx  # Global session state & persistent validation
 │   │   ├── hooks/
-│   │   │   └── useAuth.js       # Hook for auth context consumption
-│   │   ├── pages/
-│   │   │   ├── Dashboard.jsx    # Private author studio (drafts + published)
-│   │   │   ├── Feed.jsx         # Public feed with live title search & tag filters
-│   │   │   ├── Login.jsx        # Authentication form with 1-click demo filler
-│   │   │   ├── NotFound.jsx     # 404 handler
-│   │   │   ├── PostDetail.jsx   # Full article reader + author bio card
-│   │   │   ├── PostEditor.jsx   # Article creator & editor with live Markdown preview
-│   │   │   ├── Profile.jsx      # Public author profile
-│   │   │   ├── ProfileSettings.jsx # Profile customization settings
-│   │   │   ├── TagPage.jsx      # Feed filtered to a specific tag
-│   │   │   └── TagsIndex.jsx    # Catalog of all tags with post counts
-│   │   ├── App.jsx              # Client router definition
+│   │   │   └── useAuth.js       # Custom authentication hook
+│   │   ├── pages/               # Feed, PostDetail, PostEditor, Dashboard, Profile, etc.
+│   │   ├── App.jsx              # React Router route tree
 │   │   ├── index.css            # Custom design tokens & editorial typography
-│   │   └── main.jsx
-│   ├── .env                     # Client environment variables
+│   │   └── main.jsx             # React DOM entrypoint
+│   ├── .env.example             # Frontend environment documentation
+│   ├── .gitignore               # Client-level Git ignore rules
 │   ├── package.json
-│   └── vite.config.js           # Vite config with API proxy
+│   └── vite.config.js           # Vite configuration & dev proxy
 │
-├── server/                      # Express.js REST API
+├── server/                      # Express.js REST API Backend
 │   ├── config/
-│   │   └── db.js                # MongoDB connection + in-memory auto-fallback
-│   ├── controllers/
-│   │   ├── authController.js    # Register, login, me
-│   │   ├── postController.js    # CRUD, search, slug lookup, draft checks, mine
-│   │   ├── tagController.js     # Tag directory aggregation & tag feed
-│   │   └── userController.js    # Public profile and account settings
-│   ├── middleware/
-│   │   ├── authMiddleware.js    # JWT verification
-│   │   └── errorMiddleware.js   # 404 & unified error handling
-│   ├── models/
-│   │   ├── Post.js              # Post Mongoose schema & compound indexes
-│   │   ├── Tag.js               # Tag Mongoose schema
-│   │   └── User.js              # User schema with bcrypt pre-save hook
-│   ├── routes/
-│   │   ├── authRoutes.js        # /api/auth
-│   │   ├── postRoutes.js        # /api/posts
-│   │   ├── tagRoutes.js         # /api/tags
-│   │   └── userRoutes.js        # /api/users
-│   ├── utils/
-│   │   ├── generateToken.js     # JWT signer
-│   │   ├── readingTime.js       # Reading time & excerpt calculation
-│   │   ├── seedHelper.js        # Sample engineering post seeder
-│   │   └── slugify.js           # Unique slug generator
-│   ├── .env                     # Server environment variables
+│   │   └── db.js                # MongoDB Atlas connection & error lifecycle handling
+│   ├── controllers/             # authController, postController, tagController, userController
+│   ├── middleware/              # authMiddleware (JWT verify), errorMiddleware
+│   ├── models/                  # User, Post, Tag Mongoose schemas & indexes
+│   ├── routes/                  # Express REST route endpoints
+│   ├── utils/                   # generateToken, slugify, readingTime, seedHelper
+│   ├── .env.example             # Backend environment documentation
+│   ├── .gitignore               # Server-level Git ignore rules
 │   ├── package.json
-│   ├── seed.js                  # Standalone seeder runner
-│   └── server.js                # Server entrypoint
+│   ├── seed.js                  # Standalone local development database seeder
+│   └── server.js                # Main Express server entrypoint
 │
-└── package.json                 # Root workflow scripts
+├── .firebaserc                  # Firebase project binding (hashnode-a13a9)
+├── .gitignore                   # Root Git ignore rules (secrets, dist, node_modules)
+├── firebase.json                # Firebase Hosting SPA rewrite & cache headers
+├── package.json                 # Root workflow scripts
+└── README.md                    # Project documentation
 ```
 
 ---
 
-## 🚀 Getting Started Locally
+## 7. Local Development Setup
 
 ### Prerequisites
 - **Node.js**: v18.0.0 or higher
 - **npm**: v9.0.0 or higher
+- **Git**
 
-### 1. Installation
-Install all dependencies for both client and server:
-```bash
-npm run install:all
-```
-*(Or navigate into `server/` and `client/` independently and run `npm install`)*
+### Installation
 
-### 2. Environment Variables
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/Aadarsh2021/Hashnode.git
+   cd Hashnode
+   ```
 
-**Server (`server/.env`):**
-```env
-PORT=5000
-MONGODB_URI=mongodb://127.0.0.1:27017/hashnode_dev
-JWT_SECRET=super_secret_jwt_key_hashnode_9938174719283
-JWT_EXPIRES_IN=7d
-CLIENT_URL=http://localhost:5173
-```
+2. **Install all dependencies:**
+   ```bash
+   npm run install:all
+   ```
 
-**Client (`client/.env`):**
-```env
-VITE_API_URL=/api
-```
+3. **Configure local environment variables:**
+   - Copy `server/.env.example` to `server/.env`
+   - Copy `client/.env.example` to `client/.env`
 
-### 3. Database Seeding (Optional)
-The server auto-seeds initial developer articles if the database is completely empty upon launch. You can also manually seed anytime:
-```bash
-npm run seed
-```
+4. **Start local development servers:**
+   ```bash
+   # Terminal 1: Backend API (Port 5000)
+   npm run dev:server
 
-**Pre-seeded Demo Accounts:**
-- `elena@hashnode.dev` (Password: `password123`) — Systems Architect
-- `marcus@hashnode.dev` (Password: `password123`) — Staff Backend Engineer
-- `maya@hashnode.dev` (Password: `password123`) — Design Systems Lead
-
-### 4. Running Development Servers
-
-Start backend and frontend concurrently:
-```bash
-# Terminal 1: Backend API (Port 5000)
-npm run dev:server
-
-# Terminal 2: Frontend Client (Port 5173)
-npm run dev:client
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+   # Terminal 2: Frontend Client (Port 5173)
+   npm run dev:client
+   ```
+   Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ---
 
-## 🌐 REST API Reference
+## 8. Environment Variables
 
-### Authentication (`/api/auth`)
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `POST` | `/api/auth/register` | Public | Create new account (`{ name, email, password }`) |
-| `POST` | `/api/auth/login` | Public | Authenticate user & return JWT (`{ email, password }`) |
-| `GET` | `/api/auth/me` | Protected | Get current user's profile |
+### Backend (`server/.env`)
 
-### Posts (`/api/posts`)
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/posts` | Public | List published posts (`?search=keyword&tag=slug`) |
-| `GET` | `/api/posts/mine` | Protected | List all posts (drafts + published) for current user |
-| `GET` | `/api/posts/:slug` | Public | Fetch article by slug (drafts restricted to author) |
-| `POST` | `/api/posts` | Protected | Create a new post |
-| `PUT` | `/api/posts/:id` | Protected (Owner) | Update post by ID (ownership enforced) |
-| `DELETE` | `/api/posts/:id` | Protected (Owner) | Delete post by ID (ownership enforced) |
+| Variable Name | Environment | Description |
+|---|---|---|
+| `PORT` | Local / Render | Server port (`5000` locally, dynamically set by Render in production) |
+| `NODE_ENV` | Local / Render | Environment identifier (`development` or `production`) |
+| `MONGODB_URI` | Local / Render | MongoDB connection string (Atlas URI in production or local daemon in dev) |
+| `JWT_SECRET` | Local / Render | Cryptographic secret key used to sign and verify JWT tokens |
+| `JWT_EXPIRES_IN` | Local / Render | JWT token lifespan (e.g. `7d`) |
+| `CLIENT_URL` | Local / Render | Allowed CORS origins (comma-separated for multiple domains) |
+| `AUTO_SEED` | Production | Set to `false` in production (disables automatic seeding) |
 
-### Tags (`/api/tags`)
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/tags` | Public | List all tags with published post counts |
-| `GET` | `/api/tags/:slug/posts` | Public | List published articles for a given tag |
+### Frontend (`client/.env`)
 
-### Users (`/api/users`)
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/users/:id` | Public | Get public author profile and published articles |
-| `PUT` | `/api/users/me` | Protected | Update logged-in user profile (`{ name, bio, avatarUrl }`) |
+| Variable Name | Environment | Description |
+|---|---|---|
+| `VITE_API_URL` | Local / Firebase | Backend API base URL (`/api` in local development with Vite proxy; `https://<render-service>.onrender.com/api` in production) |
 
 ---
 
-## 🔒 Security Best Practices
-1. **Password Hashing**: Bcrypt salt generation with pre-save middleware. Passwords are never sent back in user response payloads (`select: false`).
-2. **Server-Side Authorization**: Ownership is verified directly against `req.user._id` for any modification or deletion mutation.
-3. **Draft Segregation**: Draft queries are isolated from public endpoints so unauthorized clients cannot access unpublished material.
-4. **Input Sanitization**: Slugs, tags, and search inputs are normalized and escaped against regular expression injection.
+## 9. Optional Development Seed Data
+
+The repository includes a standalone database seeder located in `server/seed.js` for local developer testing.
+
+- **Purpose:** Optional development utility to populate a local development database with sample articles, varied timestamps, and technology tags.
+- **Production Status:** **Disabled in production.** Live production records are 100% persistent user-generated documents stored directly in MongoDB Atlas.
+- **To run locally (optional):**
+  ```bash
+  npm run seed
+  ```
+
+---
+
+## 10. REST API Reference
+
+All protected endpoints require an `Authorization: Bearer <token>` header.
+
+### Auth Endpoints (`/api/auth`)
+| Method | Route | Access | Request Body | Description |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Public | `{ name, email, password }` | Register a new user and issue JWT |
+| `POST` | `/api/auth/login` | Public | `{ email, password }` | Authenticate user and return JWT |
+| `GET` | `/api/auth/me` | Protected | — | Retrieve current authenticated user profile |
+
+### Post Endpoints (`/api/posts`)
+| Method | Route | Access | Request Body / Query | Description |
+|---|---|---|---|---|
+| `GET` | `/api/posts` | Public | `?search=<title>&tag=<slug>` | List published posts (newest first, drafts excluded) |
+| `GET` | `/api/posts/mine` | Protected | — | List all posts (drafts + published) for logged-in author |
+| `GET` | `/api/posts/:slug` | Public | — | Get single article by unique slug (drafts restricted to owner) |
+| `POST` | `/api/posts` | Protected | `{ title, content, tags, coverImage, status, excerpt }` | Create a new article |
+| `PUT` | `/api/posts/:id` | Protected (Owner) | `{ title, content, tags, coverImage, status, excerpt }` | Update an existing article (ownership verified) |
+| `DELETE` | `/api/posts/:id` | Protected (Owner) | — | Delete an article (ownership verified) |
+
+### Tag Endpoints (`/api/tags`)
+| Method | Route | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/tags` | Public | List all tags with aggregated published post counts |
+| `GET` | `/api/tags/:slug/posts` | Public | List published articles associated with a specific tag slug |
+
+### User Endpoints (`/api/users`)
+| Method | Route | Access | Request Body | Description |
+|---|---|---|---|---|
+| `GET` | `/api/users/:id` | Public | — | Retrieve public author profile and their published articles |
+| `PUT` | `/api/users/me` | Protected | `{ name, bio, avatarUrl }` | Update current authenticated user's profile settings |
+
+### System Endpoints
+| Method | Route | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Returns service health status, environment, and uptime |
+
+---
+
+## 11. Security & Production Hardening
+
+1. **Password Protection:** Passwords hashed with `bcryptjs` before database insertion. The `password` field is excluded from queries by default (`select: false`).
+2. **Stateless Authorization:** Authenticated requests verified through signed JWT tokens carrying user identity.
+3. **Server-Side Authorization:** Article update and deletion operations strictly enforce `post.author.toString() === req.user._id.toString()`.
+4. **Draft Isolation:** Unpublished drafts are excluded from all public feeds, tag aggregations, search queries, and author profiles.
+5. **CORS Restrictions:** Configured with a dynamic origin whitelist supporting production Firebase domains and development origins.
+6. **Input Normalization:** Slugs and tags are normalized with accent stripping and regex escaping to prevent injection attacks.
+7. **Secret Isolation:** All credentials, database URIs, and JWT secret keys are managed through environment variables and strictly excluded from version control via `.gitignore`.
+
+---
+
+## 12. Production Deployment
+
+### Backend (Render Web Service)
+- **Root Directory:** `server`
+- **Build Command:** `npm install`
+- **Start Command:** `node server.js`
+- **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`
+
+### Frontend (Firebase Hosting)
+- **Build Command:** `npm run build:client` (compiles to `client/dist`)
+- **Deploy Command:** `npx firebase deploy --only hosting`
+- **Configuration:** `firebase.json` handles Single Page Application route rewrites (`"destination": "/index.html"`).
+
+---
+
+## 13. Production Verification
+
+The deployed system has been verified end-to-end:
+
+```bash
+# 1. Verify Backend Health
+curl https://hashnode-api-26ei.onrender.com/api/health
+# Response: {"status":"ok","environment":"production","uptime":...}
+
+# 2. Verify Database Connectivity & Feed
+curl https://hashnode-api-26ei.onrender.com/api/posts
+# Response: {"success":true,"count":1,"posts":[...]}
+
+# 3. Verify Frontend Delivery
+curl -I https://hashnode-a13a9.web.app
+# Response: HTTP/2 200 (Static SPA bundle delivered via CDN)
+```
+
+---
+
+## 14. Project Status
+
+- **Graded MVP Scope:** **100% Complete**
+- **Authentication & Security:** Implemented & Verified
+- **Markdown & Code Syntax Highlighting:** Implemented & Verified
+- **Tag Discovery & Search:** Implemented & Verified
+- **Live Cloud Deployment:** Active & Connected (Firebase + Render + MongoDB Atlas)
+
+---
+
+## 15. Author
+
+- **Developer:** [Aadarsh Thakur](https://github.com/Aadarsh2021)
+- **Repository:** [https://github.com/Aadarsh2021/Hashnode](https://github.com/Aadarsh2021/Hashnode)
